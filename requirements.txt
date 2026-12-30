@@ -1,0 +1,18 @@
+# Generated from .venv (Python 3.14)
+# Note: BreezySLAM compiles a C extension and requires gcc, python3-dev headers, and setuptools.
+BreezySLAM @ git+https://github.com/simondlevy/BreezySLAM.git@1170285cd42a88300eddd275fc3df36e642e3a2e#subdirectory=python
+contourpy==1.4.0
+cycler==0.12.1
+fonttools==4.68.0
+kiwisolver==1.5.1
+matplotlib==3.11.2
+numpy==2.5.5
+packaging==26.3
+pillow==13.0.0
+pyparsing==3.3.3
+pyserial==3.5
+python-dateutil==4.0.0
+rplidar-roboticia==0.9.5
+setuptools==84.2.1
+tzdata==2026.6
+wheel==0.48.0
