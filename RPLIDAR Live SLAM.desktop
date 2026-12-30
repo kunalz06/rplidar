@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=RPLIDAR Live SLAM
+Comment=Start A2M12 live SLAM map and browser viewer
+Exec=/home/kunal/Desktop/rplidar_map_test/run_live.sh
+Path=/home/kunal/Desktop/rplidar_map_test
+Terminal=true
+Icon=applications-science
+Categories=Science;Education;

@@ -1,0 +1,15 @@
+{
+  "phase": "stopped",
+  "scans": 927,
+  "valid_points": 153,
+  "pose": [
+    -0.072,
+    -0.715,
+    -264.37
+  ],
+  "elapsed_s": 72.8,
+  "matched_scans": 255,
+  "last_error": "",
+  "output": "/home/kunal/Desktop/rplidar_map_test/live_output",
+  "saved_at": "2026-11-19T15:18:00"
+}

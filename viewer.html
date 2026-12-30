@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RPLIDAR A2M12 | Live SLAM</title>
+<style>
+:root{font-family:Inter,system-ui,-apple-system,sans-serif;color-scheme:dark;background:#0b1422;color:#ecf3ff}
+*{box-sizing:border-box}
+body{margin:0;padding:24px}
+main{max-width:1450px;margin:auto}
+h1{font-size:1.6rem;margin:0 0 4px;font-weight:750;letter-spacing:-.035em}
+small,.muted{color:#98a9c1}
+.row{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+header{margin-bottom:22px}
+.logo{display:inline-block;background:#20dc9d;width:12px;height:12px;border-radius:50%;box-shadow:0 0 12px #20dc9d;margin-right:12px}
+.status{display:flex;align-items:center;gap:7px;background:#15253b;border:1px solid #2a405b;padding:10px 14px;border-radius:999px;font-size:.85rem}
+.layout{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(285px,1fr);gap:18px}
+.panel{background:#101f32;border:1px solid #25374d;border-radius:18px;overflow:hidden}
+.panelhead{padding:18px 20px 12px;display:flex;justify-content:space-between;gap:10px;align-items:center}
+.panel h2{font-size:1rem;margin:0}
+.mapwrap{background:#a8a8a8;min-height:460px;display:flex;align-items:center;justify-content:center;overflow:auto}
+#map{display:block;width:100%;max-width:none;image-rendering:auto}
+.nodata{padding:4rem 2rem;color:#15243a;text-align:center}
+.panelbottom{padding:14px 20px;color:#b4c6db;font-size:.85rem;display:flex;gap:20px;flex-wrap:wrap}
+.metrics{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:10px 18px 20px}
+.metric{padding:18px;background:#19293e;border:1px solid #263c55;border-radius:14px}
+.metric b{display:block;font-size:1.5rem;margin-top:7px;font-variant-numeric:tabular-nums}
+.metric span{font-size:.77rem;color:#aabbd0}
+.actions{padding:0 18px 20px;display:flex;gap:9px;flex-wrap:wrap}
+button{background:#20c991;color:#031b13;font-weight:700;padding:10px 16px;border:none;border-radius:10px;cursor:pointer}
+button.secondary{background:#253c57;color:#e5f1fc}
+button.danger{background:#6e3045;color:#fff}
+button:disabled{opacity:.5;cursor:default}
+.info{padding:18px;border-top:1px solid #263b55;line-height:1.6;color:#adbed3;font-size:.83rem}
+#note{min-height:24px;padding:0 18px 17px;color:#8df4c3;font-size:.86rem}
+.legend{display:flex;gap:14px;flex-wrap:wrap}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
+pre{white-space:pre-wrap;word-break:break-word;font-size:.8rem}
+@media(max-width:880px){.layout{grid-template-columns:1fr}body{padding:12px}.mapwrap{min-height:300px}}
+</style>
+</head>
+<body>
+<main>
+<header class="row">
+  <div><h1><span class="logo"></span>RPLIDAR A2M12 <span class="muted">/ Live SLAM</span></h1>
+  <small>LiDAR scan matching · local map · 256000 baud · moves with sensor</small></div>
+  <div class="status"><span id="led" class="dot" style="background:#ffc25f"></span><b id="phase">Connecting</b> <small id="time">0 s</small></div>
+</header>
+<div class="layout">
+ <section class="panel">
+  <div class="panelhead"><h2>Occupancy map</h2><small>Updated automatically</small></div>
+  <div class="mapwrap" id="frame"><div id="empty" class="nodata">Waiting for first LiDAR scan...</div><img id="map" alt="Live SLAM occupancy map" style="display:none"></div>
+  <div class="panelbottom">
+    <div class="legend">
+      <span><i class="dot" style="background:#161616"></i>Obstacle</span>
+      <span><i class="dot" style="background:#f4f4f4"></i>Free</span>
+      <span><i class="dot" style="background:#848484"></i>Unknown</span>
+      <span><i class="dot" style="background:#d64242"></i>Travel path</span>
+      <span><i class="dot" style="background:#167bfa"></i>Heading</span>
+    </div>
+  </div>
+ </section>
+ <aside class="panel">
+  <div class="panelhead"><h2>Live telemetry</h2><small>Updated ~1 s</small></div>
+  <div class="metrics">
+    <div class="metric"><span>Scans processed</span><b id="scans">0</b></div>
+    <div class="metric"><span>Scans matched</span><b id="matched">0</b></div>
+    <div class="metric"><span>Points in last scan</span><b id="points">—</b></div>
+    <div class="metric"><span>Estimated X</span><b id="x">—</b></div>
+    <div class="metric"><span>Estimated Y</span><b id="y">—</b></div>
+    <div class="metric"><span>Heading</span><b id="theta">—</b></div>
+    <div class="metric"><span>Map extent</span><b id="extent">24m</b></div>
+  </div>
+  <div class="actions">
+    <button id="save">Save map now</button>
+    <button id="stop" class="danger">Stop scanner</button>
+  </div>
+  <div id="note"></div>
+  <div class="info">
+    <strong>How to use</strong>
+    <p>Carry the LiDAR level and move slowly through the room, keeping walls and objects in view. Scan matching estimates position from the environment. Rapid movement or featureless areas cause drift.</p>
+    <p>Maps are automatically saved approximately every 15 seconds in <code>live_output/</code>. Save manually at any time.</p>
+    <div id="files" class="muted"></div>
+    <small>This lightweight LiDAR-only mapper has no global loop-closure correction. Not a safety or navigation system.</small>
+    <pre id="err" style="color:#ffb7b7"></pre>
+  </div>
+ </aside>
+</div>
+</main>
+<script>
+const by=id=>document.getElementById(id);
+let last=null;
+async function refresh(){
+ try{
+  const res=await fetch('/state',{cache:'no-store'});
+  if(!res.ok)throw Error('Status HTTP '+res.status);
+  const s=await res.json();
+  by('phase').textContent=s.phase;
+  by('time').textContent=(s.elapsed_s||0).toFixed(1)+' s';
+  by('scans').textContent=(s.scans||0).toLocaleString();
+  by('matched').textContent=(s.matched_scans||0).toLocaleString();
+  by('points').textContent=s.valid_points||'—';
+  by('files').textContent='Outputs: '+s.output;
+  by('led').style.background=s.phase==='mapping'?'#20dc9d':s.phase==='error'?'#ff5e79':'#ffcb70';
+  by('err').textContent=s.last_error||'';
+  if(s.pose){
+   by('x').textContent=s.pose[0].toFixed(2)+'m';
+   by('y').textContent=s.pose[1].toFixed(2)+'m';
+   by('theta').textContent=s.pose[2].toFixed(1)+'°';
+  }
+  if(s.scans>0){
+   const img=by('map');
+   const stamp=Date.now();
+   img.onload=()=>{img.style.display='block';by('empty').style.display='none'};
+   img.src='/map.png?t='+stamp;
+  }
+  if(s.phase==='stopped'||s.phase==='error')by('stop').disabled=true;
+ }catch(e){
+  by('phase').textContent='Connection lost';
+  by('led').style.background='#ff5e79';
+ }
+}
+async function action(name){
+ try{
+  const r=await fetch('/'+name,{method:'POST'});
+  const body=await r.json();
+  by('note').textContent=name==='save'?(body.saved?'Saved map, trajectory and metadata.':'No map yet to save.'):'Stop requested, saving map...';
+ }catch(e){by('note').textContent='Action failed: '+e}
+}
+by('save').onclick=()=>action('save');
+by('stop').onclick=()=>action('stop');
+refresh();
+setInterval(refresh,900);
+</script>
+</body>
+</html>
